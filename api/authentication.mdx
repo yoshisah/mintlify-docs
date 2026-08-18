@@ -74,6 +74,63 @@ console.log(data);
   API キーを環境変数（例：`KNOWLEDGEBASE_API_KEY`）として管理し、コード中では変数を参照するようにすると、キーを安全に取り扱えます。
 </Tip>
 
+## トークン認証（POST /v1/auth/token）
+
+API キーの代わりに、メールアドレスとパスワードを使ってトークンを取得する方法も利用できます。取得したトークンは API キーと同様に `Authorization: Bearer` ヘッダーで使用します。ユーザーのログイン情報を起点にする統合や、短期間の認証フローに適しています。
+
+### トークンの取得
+
+`POST /v1/auth/token` にメールアドレスとパスワードを送信すると、Bearer トークンと有効期限が返されます。
+
+<ParamField body="email" type="string" required>
+  あなたのナレッジベースアカウントに登録されたメールアドレスです。
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  アカウントのパスワードです。
+</ParamField>
+
+<CodeGroup>
+```bash cURL
+curl -X POST https://api.knowledgebase.example.com/v1/auth/token \
+     -H "Content-Type: application/json" \
+     -d '{
+           "email": "user@example.com",
+           "password": "your-password"
+         }'
+```
+
+```json レスポンス例（200 OK）
+{
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "expires_at": "2024-12-31T23:59:59Z"
+  }
+}
+```
+</CodeGroup>
+
+<ResponseField name="data.token" type="string">
+  API リクエストの `Authorization: Bearer` ヘッダーで使用するトークン文字列です。
+</ResponseField>
+
+<ResponseField name="data.expires_at" type="string">
+  トークンの有効期限を ISO 8601 形式（UTC）で示す日時文字列です。有効期限を過ぎると `401 Unauthorized` が返されます。
+</ResponseField>
+
+### 取得したトークンの使い方
+
+取得したトークンは API キーと同じ形式で `Authorization` ヘッダーに付与します。
+
+```bash
+curl -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
+     https://api.knowledgebase.example.com/v1/articles
+```
+
+<Tip>
+  トークンは `expires_at` の日時を過ぎると無効になります。あなたのアプリケーションでは `expires_at` を記録しておき、期限前に `POST /v1/auth/token` を再度呼び出して新しいトークンを取得するようにしてください。
+</Tip>
+
 ## 複数の API キーを管理する
 
 ひとつのワークスペースで複数の API キーを発行できます。キーに名前を付けて用途を明確にすることで、どのキーがどのシステムで使われているかを一目で把握できます。
