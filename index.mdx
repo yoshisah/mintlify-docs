@@ -1,20 +1,70 @@
 ---
-title: "Introduction"
-description: "Welcome to your project"
+title: "ナレッジベースへようこそ"
+sidebarTitle: "ホーム"
+description: "チームの知識を一か所に集め、記事作成・全文検索・権限管理・REST API 連携で情報をすばやく共有・活用できるナレッジ管理プラットフォームです。"
 ---
 
-Write a short description of your product here. What it does, who it's for, and what they can accomplish with it.
+ナレッジベースは、あなたのチームが持つすべての知識を一か所に集め、誰もがすばやく見つけて活用できる環境を提供する情報管理プラットフォームです。マークダウンによる直感的な記事作成から強力な全文検索、きめ細かな権限管理、そして REST API を使った外部連携まで、チームの生産性を高めるあらゆる機能を備えています。まずはクイックスタートガイドで基本操作を確認し、あなたのチームのナレッジベースを今日から構築しましょう。
+
+<CardGroup cols={2}>
+  <Card title="クイックスタート" icon="rocket" href="/quickstart">
+    アカウント作成から最初の記事の公開まで、5 分で基本操作をマスターするステップバイステップガイドです。
+  </Card>
+  <Card title="基本概念" icon="book-open" href="/concepts">
+    ワークスペース、記事、カテゴリ、権限など、ナレッジベースを使いこなすためのコア概念を解説します。
+  </Card>
+  <Card title="記事の作成と管理" icon="pen-to-square" href="/guides/creating-articles">
+    記事の作成・編集・整理の方法を詳しく学べる機能ガイドです。
+  </Card>
+  <Card title="API リファレンス" icon="code" href="/api/overview">
+    REST API のエンドポイント、認証方法、リクエスト仕様を網羅したリファレンスドキュメントです。
+  </Card>
+</CardGroup>
+
+## はじめる
+
+ナレッジベースの利用開始は、たった 4 つのステップで完了します。はじめてのチームでも迷わずセットアップできます。
+
+<Steps>
+  <Step title="アカウントを作成する">
+    サインアップページからメールアドレスとパスワードを入力してアカウントを作成します。確認メールが届いたら、メール内のリンクをクリックして認証を完了してください。Google または GitHub アカウントを使ったソーシャルログインも利用できます。
+  </Step>
+  <Step title="ワークスペースを設定する">
+    ログイン後に表示される初期設定画面で、ワークスペース名を入力し、チームメンバーのメールアドレスを入力して招待します。カテゴリ構造や権限ロールは後からいつでも変更できます。
+  </Step>
+  <Step title="最初の記事を作成する">
+    ダッシュボード右上の「新しい記事」ボタン（またはキーボードショートカット `C`）をクリックして、タイトルと本文を入力します。本文はマークダウン形式で記述でき、見出し・リスト・コードブロック・テーブルなどをサポートしています。
+  </Step>
+  <Step title="チームと共有する">
+    記事が完成したら「公開」ボタンをクリックして公開状態に変更します。権限を持つチームメンバーは自動的に閲覧できるようになり、「共有」ボタンから外部向けリンクを生成することも可能です。
+  </Step>
+</Steps>
+
+## 主な機能
+
+ナレッジベースは、チームの情報管理に必要なすべての機能を提供します。以下の 6 つのコア機能を活用して、あなたのチームの知識を最大限に引き出してください。
+
+<CardGroup cols={3}>
+  <Card title="記事・ドキュメント作成" icon="file-lines">
+    マークダウンエディタで読みやすい記事を素早く作成・編集できます。見出し、リスト、コードブロック、テーブルなど豊富な書式をサポートしています。
+  </Card>
+  <Card title="全文検索" icon="magnifying-glass">
+    タイトルだけでなく本文全体を対象とした高速な全文検索により、あなたが必要とする情報を瞬時に見つけることができます。
+  </Card>
+  <Card title="チームコラボレーション" icon="users">
+    複数のメンバーで同時に記事を編集でき、変更履歴も自動で追跡されます。コメント機能でフィードバックのやり取りも可能です。
+  </Card>
+  <Card title="カテゴリ・タグ管理" icon="tags">
+    階層的なカテゴリ構造と横断的なタグを組み合わせることで、増え続けるコンテンツをあなたのチームに最適な形で整理・分類できます。
+  </Card>
+  <Card title="権限管理" icon="lock">
+    メンバーごとに閲覧・編集・管理権限を細かく設定できます。チームの役割に応じた情報アクセスを実現し、大切なデータを守ります。
+  </Card>
+  <Card title="REST API" icon="plug">
+    充実した公開 REST API を通じて、外部ツール・Slack・GitHub・Zapier などのサービスとシームレスに連携できます。
+  </Card>
+</CardGroup>
 
 <Tip>
-  Ready to make this your own? Start by editing this page. Update your `docs.json` file to customize your site. Then fill out the [Quickstart](/quickstart) page.
+  困ったことがあれば、[よくある質問](/faq) や [トラブルシューティング](/troubleshooting) をご確認ください。
 </Tip>
-
-<Card title="Quickstart" icon="rocket" href="/quickstart">
-  This card links to the quickstart page in your project.
-</Card>
-<Card title="Components" icon="puzzle-piece" href="https://mintlify.com/docs/components">
-  Add cards, callouts, steps, tabs, and more to design and structure your pages.
-</Card>
-<Card title="Settings" icon="gear" href="https://mintlify.com/docs/organize/settings">
-  Set your site name, branding, and navigation in the `docs.json` file.
-</Card>

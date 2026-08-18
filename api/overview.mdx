@@ -1,0 +1,203 @@
+---
+title: "ナレッジベース REST API リファレンス：エンドポイント一覧・ベース URL・レート制限と基本仕様"
+sidebarTitle: "概要"
+description: "ナレッジベース REST API を使ってコンテンツや権限をプログラムで管理する方法を解説します。ベース URL・Content-Type・認証・プランごとのレート制限・カーソルページネーション・エラーレスポンス形式と利用可能な全エンドポイント一覧を網羅しています。"
+---
+
+ナレッジベース REST API を使用すると、あなたのアプリケーションから記事の作成・取得・更新・削除、カテゴリの管理、全文検索の実行、ユーザー情報の操作をプログラムで行うことができます。API はすべて HTTPS 経由で提供され、リクエストとレスポンスのボディには JSON 形式を採用しています。このページでは、API を利用する前に把握しておくべき基本仕様と、各エンドポイントグループの概要をまとめています。
+
+## ベース URL
+
+すべての API リクエストは、以下のベース URL に対して送信してください。
+
+```text
+https://api.knowledgebase.example.com/v1
+```
+
+<Note>
+  現在利用可能な安定バージョンは `v1` のみです。破壊的変更を加える際は新しいバージョン（`/v2` など）として提供し、旧バージョンの廃止予定日を少なくとも **6 か月前** に通知します。新フィールドの追加など後方互換性のある変更は事前通知なく行われる場合があります。
+</Note>
+
+## コンテンツタイプ
+
+リクエストボディを含む場合（POST・PUT・PATCH）は、必ず以下のヘッダーを付与してください。
+
+```http
+Content-Type: application/json
+```
+
+レスポンスも常に `application/json` 形式で返されます。
+
+## 認証
+
+すべての API リクエストには、ダッシュボードで発行した API キーが必要です。`Authorization` ヘッダーに `Bearer` スキームで付与してください。
+
+```http
+Authorization: Bearer YOUR_API_KEY
+```
+
+API キーの発行方法・スコープ設定・ローテーション手順については、[認証ガイド](/api/authentication) を参照してください。
+
+## レート制限
+
+ナレッジベース API は、サービスの安定性を保つためにプランごとのレート制限を設けています。制限値は 1 API キーあたりの **1 分間のリクエスト数** です。
+
+| プラン | 上限（リクエスト / 分） |
+|---|---|
+| 無料 | 60 |
+| スタンダード | 300 |
+| ビジネス | 1,000 |
+
+### レート制限ヘッダー
+
+すべての API レスポンスには、現在のレート制限状況を示す以下のヘッダーが含まれます。
+
+| ヘッダー | 説明 |
+|---|---|
+| `X-RateLimit-Limit` | 1 分あたりの最大リクエスト数（例：`300`） |
+| `X-RateLimit-Remaining` | 現在の時間枠で残っているリクエスト数 |
+| `X-RateLimit-Reset` | 制限がリセットされる時刻（Unix タイムスタンプ形式） |
+
+レスポンスヘッダーの例：
+
+```http
+X-RateLimit-Limit: 300
+X-RateLimit-Remaining: 214
+X-RateLimit-Reset: 1717228860
+```
+
+### 429 エラーの処理
+
+制限を超えると `429 Too Many Requests` が返されます。`X-RateLimit-Reset` ヘッダーの値（Unix タイムスタンプ）が示す時刻まで待機してから、リクエストを再試行してください。
+
+```json
+{
+  "error": {
+    "code": "RATE_LIMIT_EXCEEDED",
+    "message": "リクエスト数の上限を超えました。しばらく待ってから再試行してください。",
+    "details": []
+  }
+}
+```
+
+<Tip>
+  自動化スクリプトでは **指数バックオフ（exponential backoff）** を実装することで、`429` エラー時に負荷を分散できます。より高いレート制限が必要な場合は、上位プランへのアップグレードをご検討ください。
+</Tip>
+
+## ページネーション
+
+複数のリソースを返すエンドポイントは、**カーソルベースのページネーション**を採用しています。オフセットベースと比べて、リアルタイムに更新されるデータに対して一貫性のある結果を取得できます。
+
+<ParamField query="page[cursor]" type="string">
+  次のページを取得するためのカーソル文字列です。初回リクエスト時は省略してください。前のレスポンスの `meta.pagination.cursor` の値を使用します。
+</ParamField>
+
+<ParamField query="page[size]" type="integer" default="20">
+  1 ページあたりの取得件数を指定します。最小値は `1`、最大値は `100` です。
+</ParamField>
+
+ページネーションを使った取得例：
+
+```bash
+# 最初のページ（カーソルなし）
+curl "https://api.knowledgebase.example.com/v1/articles?page[size]=20" \
+     -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+レスポンスの `meta.pagination.has_more` が `true` の場合は、`cursor` の値を次のリクエストに付与してください。
+
+```bash
+# 次のページ（カーソルあり）
+curl "https://api.knowledgebase.example.com/v1/articles?page[size]=20&page[cursor]=eyJpZCI6ImFydF8wMkFCN0NGUVAY..." \
+     -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+## エラーレスポンス形式
+
+API でエラーが発生した場合、レスポンスボディには `error` オブジェクトが含まれます。`code` でエラーの種別を、`message` で人間が読める説明を、`details` で詳細情報（フィールド単位のバリデーションエラーなど）を確認できます。
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "タイトルは必須です。",
+    "details": [
+      {
+        "field": "title",
+        "issue": "このフィールドは空にできません。"
+      }
+    ]
+  }
+}
+```
+
+よく使われる HTTP ステータスコードと対応するエラーは以下の通りです。
+
+| ステータスコード | 説明 |
+|---|---|
+| `200 OK` | リクエストが正常に処理されました。 |
+| `201 Created` | 新しいリソースが正常に作成されました。 |
+| `204 No Content` | 削除操作など、返すボディがない成功レスポンスです。 |
+| `400 Bad Request` | リクエストの構文が不正です（JSON パースエラーなど）。 |
+| `401 Unauthorized` | API キーが未指定・無効・失効しています。 |
+| `403 Forbidden` | 認証は成功しましたが、操作に必要な権限がありません。 |
+| `404 Not Found` | 指定されたリソースが存在しません。 |
+| `422 Unprocessable Entity` | 必須フィールドの欠落など、バリデーションエラーです。 |
+| `429 Too Many Requests` | レート制限の上限を超えました。 |
+| `500 Internal Server Error` | サーバー側で予期しないエラーが発生しました。 |
+
+## エンドポイント一覧
+
+ナレッジベース API のエンドポイントは、以下の 4 つのグループに分かれています。各カードをクリックすると、詳細なリファレンスページに移動します。
+
+<CardGroup cols={2}>
+  <Card title="記事 API" icon="file-lines" href="/api/articles">
+    記事の作成・取得・更新・削除・公開状態の変更など、コンテンツ管理に関するすべての操作を提供します。
+  </Card>
+  <Card title="カテゴリ API" icon="folder" href="/api/categories">
+    カテゴリの作成・階層管理・並び替え・削除など、情報の構造化に必要な操作を提供します。
+  </Card>
+  <Card title="検索 API" icon="magnifying-glass" href="/api/search">
+    記事本文・タイトル・タグを対象とした全文検索を実行できます。フィルタリングやソートにも対応しています。
+  </Card>
+  <Card title="ユーザー API" icon="users" href="/api/users">
+    ワークスペースメンバーの招待・ロール変更・削除など、チーム管理に関連する操作を提供します。
+  </Card>
+</CardGroup>
+
+## クイックスタート：記事一覧の取得
+
+API の動作を素早く確認したい場合は、以下の `curl` コマンドを実行してみてください。`YOUR_API_KEY` をダッシュボードで発行した実際のキーに置き換えてから実行してください。
+
+```bash
+curl "https://api.knowledgebase.example.com/v1/articles?page[size]=5" \
+     -H "Authorization: Bearer YOUR_API_KEY" \
+     -H "Accept: application/json"
+```
+
+成功すると、以下のような JSON レスポンスが返されます。
+
+```json
+{
+  "data": [
+    {
+      "id": "art_01HZ3K9XMAB7CFQP2WNDEJRY5",
+      "title": "はじめての記事",
+      "tags": ["入門", "チュートリアル"],
+      "created_at": "2024-06-01T09:00:00Z",
+      "updated_at": "2024-06-01T09:00:00Z"
+    }
+  ],
+  "meta": {
+    "pagination": {
+      "cursor": "eyJpZCI6ImFydF8wMUhaM0s5WE1BQjdDRlFQMldOREVKUlk1In0=",
+      "has_more": false,
+      "total": 1
+    }
+  }
+}
+```
+
+<Info>
+  API キーの発行がまだの場合は、先に[認証ガイド](/api/authentication)を参照してキーを作成してください。
+</Info>

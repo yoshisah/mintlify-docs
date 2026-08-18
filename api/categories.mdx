@@ -1,0 +1,320 @@
+---
+title: "ナレッジベース REST API リファレンス：カテゴリ（Categories）の作成・更新・削除と階層管理"
+sidebarTitle: "カテゴリ API"
+description: "ナレッジベース REST API のカテゴリ（Categories）エンドポイントの完全リファレンスです。カテゴリの一覧取得・新規作成・詳細取得・更新・削除の全操作に加え、親カテゴリと子カテゴリによる多段階の階層構造の構築・管理方法もあわせて詳しく説明します。"
+---
+
+カテゴリ（Categories）は記事を階層的に整理するための仕組みです。カテゴリは親子関係を持てるため、大分類・中分類のような多段階のフォルダ構造を構築できます。このページでは、カテゴリの一覧取得・新規作成・詳細取得・更新・削除に関するすべてのエンドポイントについて、パラメータ・リクエスト例・レスポンス例を交えて詳しく説明します。
+
+<Warning>
+  記事または子カテゴリが存在するカテゴリを削除しようとすると、API は `409 Conflict` を返します。カテゴリを削除する前に、そのカテゴリに属するすべての記事を別のカテゴリに移動するか削除し、子カテゴリも同様に整理してください。
+</Warning>
+
+すべてのリクエストには `Authorization` ヘッダーに API キーを含めてください。ベース URL は `https://api.knowledgebase.example.com/v1` です。
+
+---
+
+## カテゴリ一覧の取得
+
+`GET /v1/categories` エンドポイントを使用すると、カテゴリの一覧をツリー構造で取得できます。`parent_id` を指定すると、特定の親カテゴリの直下にある子カテゴリのみを返します。
+
+### クエリパラメータ
+
+<ParamField query="parent_id" type="string">
+  指定した親カテゴリの直下にある子カテゴリのみを返します。省略した場合はルートカテゴリ（`parent_id` が `null` のカテゴリ）の一覧を返します。
+</ParamField>
+
+### レスポンスフィールド
+
+<ResponseField name="data" type="array of Category">
+  カテゴリオブジェクトの配列です。各オブジェクトのフィールドは以下の通りです。
+
+  <Expandable title="Category オブジェクト">
+    <ResponseField name="id" type="string">
+      カテゴリの一意な識別子。
+    </ResponseField>
+    <ResponseField name="name" type="string">
+      カテゴリの表示名。
+    </ResponseField>
+    <ResponseField name="description" type="string | null">
+      カテゴリの説明文。設定されていない場合は `null` です。
+    </ResponseField>
+    <ResponseField name="parent_id" type="string | null">
+      親カテゴリの ID。ルートカテゴリの場合は `null` です。
+    </ResponseField>
+    <ResponseField name="children_count" type="integer">
+      直下の子カテゴリの数。
+    </ResponseField>
+    <ResponseField name="articles_count" type="integer">
+      このカテゴリに直接属する記事の数。子カテゴリの記事は含みません。
+    </ResponseField>
+    <ResponseField name="created_at" type="string (ISO 8601)">
+      カテゴリが作成された日時。
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### リクエスト・レスポンス例
+
+<CodeGroup>
+```bash curl
+curl https://api.knowledgebase.example.com/v1/categories \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```json レスポンス例
+{
+  "data": [
+    {
+      "id": "cat_01HZ",
+      "name": "人事・総務",
+      "description": "採用・入社手続き・福利厚生に関する記事",
+      "parent_id": null,
+      "children_count": 3,
+      "articles_count": 12,
+      "created_at": "2024-01-15T10:00:00Z"
+    },
+    {
+      "id": "cat_02DEF",
+      "name": "エンジニアリング",
+      "description": null,
+      "parent_id": null,
+      "children_count": 5,
+      "articles_count": 34,
+      "created_at": "2024-01-15T10:05:00Z"
+    }
+  ]
+}
+```
+</CodeGroup>
+
+---
+
+## カテゴリの作成
+
+`POST /v1/categories` エンドポイントを使用すると、新しいカテゴリを作成できます。`parent_id` を省略するか `null` を指定するとルートカテゴリとして作成されます。
+
+### リクエストボディ
+
+<ParamField body="name" type="string" required>
+  カテゴリの表示名。最大 100 文字です。同じ親カテゴリ配下での名前の重複は許可されません。
+</ParamField>
+
+<ParamField body="parent_id" type="string | null">
+  親カテゴリの ID。省略または `null` を指定すると、ルートカテゴリとして作成されます。
+</ParamField>
+
+<ParamField body="description" type="string">
+  カテゴリの説明文。最大 500 文字です。
+</ParamField>
+
+### レスポンス
+
+作成に成功すると HTTP `201 Created` を返します。レスポンスボディには作成された Category オブジェクトが含まれます。
+
+### リクエスト・レスポンス例
+
+<CodeGroup>
+```bash curl
+curl -X POST https://api.knowledgebase.example.com/v1/categories \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "セキュリティ",
+    "parent_id": "cat_02DEF",
+    "description": "情報セキュリティポリシーと対応手順"
+  }'
+```
+
+```json レスポンス例
+{
+  "id": "cat_03GHI",
+  "name": "セキュリティ",
+  "description": "情報セキュリティポリシーと対応手順",
+  "parent_id": "cat_02DEF",
+  "children_count": 0,
+  "articles_count": 0,
+  "created_at": "2024-07-10T09:00:00Z"
+}
+```
+</CodeGroup>
+
+---
+
+## カテゴリの詳細取得
+
+`GET /v1/categories/{id}` エンドポイントを使用すると、指定した ID のカテゴリを、直下の子カテゴリの情報とともに取得できます。
+
+### パスパラメータ
+
+<ParamField path="id" type="string" required>
+  取得するカテゴリの ID。
+</ParamField>
+
+### レスポンスフィールド
+
+<ResponseField name="id" type="string">
+  カテゴリの一意な識別子。
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  カテゴリの表示名。
+</ResponseField>
+
+<ResponseField name="description" type="string | null">
+  カテゴリの説明文。設定されていない場合は `null` です。
+</ResponseField>
+
+<ResponseField name="parent_id" type="string | null">
+  親カテゴリの ID。ルートカテゴリの場合は `null` です。
+</ResponseField>
+
+<ResponseField name="children_count" type="integer">
+  直下の子カテゴリの数。
+</ResponseField>
+
+<ResponseField name="articles_count" type="integer">
+  このカテゴリに直接属する記事の数。子カテゴリの記事は含みません。
+</ResponseField>
+
+<ResponseField name="created_at" type="string (ISO 8601)">
+  カテゴリが作成された日時。
+</ResponseField>
+
+<ResponseField name="children" type="array of Category">
+  直下の子カテゴリオブジェクトの配列。子カテゴリが存在しない場合は空配列（`[]`）です。
+</ResponseField>
+
+カテゴリが存在しない場合は `404 Not Found` を返します。
+
+### リクエスト・レスポンス例
+
+<CodeGroup>
+```bash curl
+curl https://api.knowledgebase.example.com/v1/categories/cat_02DEF \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```json レスポンス例
+{
+  "id": "cat_02DEF",
+  "name": "エンジニアリング",
+  "description": null,
+  "parent_id": null,
+  "children_count": 1,
+  "articles_count": 34,
+  "created_at": "2024-01-15T10:05:00Z",
+  "children": [
+    {
+      "id": "cat_03GHI",
+      "name": "セキュリティ",
+      "description": "情報セキュリティポリシーと対応手順",
+      "parent_id": "cat_02DEF",
+      "children_count": 0,
+      "articles_count": 0,
+      "created_at": "2024-07-10T09:00:00Z"
+    }
+  ]
+}
+```
+</CodeGroup>
+
+---
+
+## カテゴリの更新
+
+`PUT /v1/categories/{id}` エンドポイントを使用すると、指定したカテゴリを更新できます。リクエストボディに含めたフィールドのみが更新される部分更新方式です。
+
+### パスパラメータ
+
+<ParamField path="id" type="string" required>
+  更新するカテゴリの ID。
+</ParamField>
+
+### リクエストボディ
+
+すべてのフィールドは省略可能です。
+
+<ParamField body="name" type="string">
+  カテゴリの新しい表示名。最大 100 文字です。
+</ParamField>
+
+<ParamField body="parent_id" type="string | null">
+  新しい親カテゴリの ID。`null` を指定するとルートカテゴリに移動します。カテゴリを自身の子孫の下に移動しようとすると `422 Unprocessable Entity` を返します。
+</ParamField>
+
+<ParamField body="description" type="string">
+  カテゴリの新しい説明文。最大 500 文字です。
+</ParamField>
+
+### レスポンス
+
+更新後の Category オブジェクトを返します。カテゴリが存在しない場合は `404 Not Found` を返します。
+
+### リクエスト・レスポンス例
+
+<CodeGroup>
+```bash curl
+curl -X PUT https://api.knowledgebase.example.com/v1/categories/cat_03GHI \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "セキュリティ・コンプライアンス",
+    "description": "情報セキュリティポリシー、コンプライアンス対応手順、インシデント管理"
+  }'
+```
+
+```json レスポンス例
+{
+  "id": "cat_03GHI",
+  "name": "セキュリティ・コンプライアンス",
+  "description": "情報セキュリティポリシー、コンプライアンス対応手順、インシデント管理",
+  "parent_id": "cat_02DEF",
+  "children_count": 0,
+  "articles_count": 0,
+  "created_at": "2024-07-10T09:00:00Z"
+}
+```
+</CodeGroup>
+
+---
+
+## カテゴリの削除
+
+`DELETE /v1/categories/{id}` エンドポイントを使用すると、指定したカテゴリを削除できます。
+
+<Warning>
+  削除したカテゴリは復元できません。また、記事または子カテゴリが存在するカテゴリを削除しようとすると `409 Conflict` が返されます。削除を実行する前に、すべての記事と子カテゴリを整理してください。
+</Warning>
+
+### パスパラメータ
+
+<ParamField path="id" type="string" required>
+  削除するカテゴリの ID。
+</ParamField>
+
+### レスポンス
+
+削除に成功すると HTTP `204 No Content` を返します。レスポンスボディはありません。カテゴリに記事または子カテゴリが存在する場合は、`409 Conflict` とともに以下のエラーレスポンスを返します。
+
+### リクエスト・レスポンス例
+
+<CodeGroup>
+```bash curl
+curl -X DELETE https://api.knowledgebase.example.com/v1/categories/cat_03GHI \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```json 409 Conflict レスポンス例
+{
+  "error": {
+    "code": "category_not_empty",
+    "message": "このカテゴリには記事または子カテゴリが存在するため削除できません。先にすべての記事を移動または削除し、子カテゴリも削除してください。",
+    "details": {
+      "articles_count": 5,
+      "children_count": 2
+    }
+  }
+}
+```
+</CodeGroup>

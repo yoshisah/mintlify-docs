@@ -1,0 +1,197 @@
+---
+title: "ナレッジベース REST API リファレンス：全文検索（Search）のクエリパラメータと演算子詳細"
+sidebarTitle: "検索 API"
+description: "ナレッジベース REST API の全文検索（Search）エンドポイントの完全リファレンスです。キーワード・カテゴリ・タグ・著者・投稿日の範囲指定によるフィルタリングの全パラメータと、ハイライト付きスニペットおよび関連度スコアの取得・活用方法を詳しく解説します。"
+---
+
+検索（Search）エンドポイントは、ナレッジベース内のすべての公開記事を対象に全文検索を実行します。キーワードによるテキスト検索に加え、カテゴリ・タグ・著者・投稿日などのフィルタを組み合わせることで、目的の記事を素早く絞り込めます。検索結果にはキーワードの出現箇所をハイライトしたスニペットと関連度スコアが含まれるため、検索結果のプレビュー表示にもすぐに活用できます。
+
+<Note>
+  全文検索はタイトル（`title`）と本文（`content`）の両方を対象にインデックスを検索します。新しく作成・更新された記事は、検索インデックスへの反映に最大 **30 秒**かかる場合があります。記事を作成または公開した直後に検索しても結果に表示されない場合は、しばらく時間をおいてから再度お試しください。
+</Note>
+
+すべてのリクエストには `Authorization` ヘッダーに API キーを含めてください。ベース URL は `https://api.knowledgebase.example.com/v1` です。
+
+---
+
+## 全文検索
+
+`GET /v1/search` エンドポイントを使用すると、キーワードと各種フィルタを組み合わせて記事を検索できます。結果は関連度スコア順に並び替えられ、カーソルベースのページネーションで返されます。
+
+### クエリパラメータ
+
+<ParamField query="q" type="string" required>
+  検索クエリ文字列。タイトルおよび本文全体を対象に検索します。AND・OR・NOT などの検索演算子を使用できます（詳細は後述の検索演算子一覧をご参照ください）。
+</ParamField>
+
+<ParamField query="category_id" type="string">
+  指定したカテゴリに属する記事のみを検索対象にします。
+</ParamField>
+
+<ParamField query="tag_ids[]" type="array of strings">
+  指定した 1 つ以上のタグ ID を持つ記事のみを検索対象にします。複数指定した場合は AND 条件で絞り込まれます。
+</ParamField>
+
+<ParamField query="author_id" type="string">
+  指定したユーザーが作成した記事のみを検索対象にします。
+</ParamField>
+
+<ParamField query="status" type="string">
+  記事のステータスでフィルタします。`draft` または `published` を指定します。省略した場合は `published` のみが対象になります。`draft` を指定するには `editor` 以上の権限が必要です。
+</ParamField>
+
+<ParamField query="created_after" type="string (ISO 8601)">
+  指定した日時以降に作成された記事のみを対象にします。例: `2024-01-01T00:00:00Z`
+</ParamField>
+
+<ParamField query="created_before" type="string (ISO 8601)">
+  指定した日時以前に作成された記事のみを対象にします。例: `2024-12-31T23:59:59Z`
+</ParamField>
+
+<ParamField query="page[cursor]" type="string">
+  ページネーションカーソル。前のレスポンスの `meta.next_cursor` の値を渡します。
+</ParamField>
+
+<ParamField query="page[size]" type="integer" default="20">
+  1 ページあたりの件数。最大値は `100` です。
+</ParamField>
+
+### レスポンスフィールド
+
+<ResponseField name="data" type="array of SearchResult">
+  検索結果オブジェクトの配列です。関連度スコアの降順で返されます。
+
+  <Expandable title="SearchResult オブジェクト">
+    <ResponseField name="id" type="string">
+      記事の一意な識別子。
+    </ResponseField>
+    <ResponseField name="title" type="string">
+      記事のタイトル。検索キーワードに一致する部分は `<mark>` タグでマークされます。
+    </ResponseField>
+    <ResponseField name="excerpt" type="string">
+      検索キーワードの周辺テキストをハイライト表示したスニペット。キーワードに一致する部分は `<mark>` タグでマークされます。
+    </ResponseField>
+    <ResponseField name="category" type="object | null">
+      記事が属するカテゴリの情報（`id` と `name`）。カテゴリが設定されていない場合は `null` です。
+    </ResponseField>
+    <ResponseField name="tags" type="array of objects">
+      記事に付与されたタグの配列。各要素は `id` と `name` を持ちます。
+    </ResponseField>
+    <ResponseField name="author" type="object">
+      記事の作成者情報（`id`・`name`・`avatar_url`）。
+    </ResponseField>
+    <ResponseField name="score" type="number">
+      検索クエリとの関連度スコア（0.0〜1.0 の範囲）。値が大きいほど関連度が高いことを示します。
+    </ResponseField>
+    <ResponseField name="created_at" type="string (ISO 8601)">
+      記事が作成された日時。
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="meta" type="object">
+  検索結果のメタ情報。
+
+  <Expandable title="meta オブジェクト">
+    <ResponseField name="meta.total_count" type="integer">
+      検索条件に一致する記事の総件数。
+    </ResponseField>
+    <ResponseField name="meta.next_cursor" type="string | null">
+      次ページのカーソル。最終ページの場合は `null` になります。
+    </ResponseField>
+    <ResponseField name="meta.query_time_ms" type="integer">
+      検索処理にかかった時間（ミリ秒）。
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### 検索演算子
+
+<Tip>
+  クエリ文字列には以下の検索演算子を使用できます。演算子を省略した場合、複数の語を入力すると **AND 検索**として扱われます。
+
+  | 演算子 | 例 | 説明 |
+  |--------|-----|------|
+  | AND | `セキュリティ AND ポリシー` | 両方の語を含む記事 |
+  | OR | `手順 OR ガイド` | いずれかの語を含む記事 |
+  | NOT | `API NOT 非推奨` | 特定の語を除外 |
+  | フレーズ | `"オンボーディング手順"` | 完全一致フレーズ検索 |
+  | title: | `title:設計書` | タイトルのみを対象に検索 |
+  | tag: | `tag:セキュリティ` | 特定のタグ名で絞り込み |
+</Tip>
+
+### リクエスト・レスポンス例
+
+<CodeGroup>
+```bash curl
+curl -G https://api.knowledgebase.example.com/v1/search \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  --data-urlencode "q=セキュリティ AND ポリシー" \
+  --data-urlencode "category_id=cat_02DEF" \
+  --data-urlencode "created_after=2024-01-01T00:00:00Z" \
+  --data-urlencode "page[size]=5"
+```
+
+```javascript JavaScript (fetch)
+const params = new URLSearchParams({
+  q: "セキュリティ AND ポリシー",
+  category_id: "cat_02DEF",
+  created_after: "2024-01-01T00:00:00Z",
+  "page[size]": "5",
+});
+
+const response = await fetch(
+  `https://api.knowledgebase.example.com/v1/search?${params}`,
+  {
+    headers: {
+      Authorization: "Bearer YOUR_API_KEY",
+    },
+  }
+);
+
+const result = await response.json();
+console.log(result.data);
+```
+
+```json レスポンス例
+{
+  "data": [
+    {
+      "id": "art_03GHI",
+      "title": "情報<mark>セキュリティ</mark><mark>ポリシー</mark>ガイドライン",
+      "excerpt": "...本ドキュメントでは、社内の情報<mark>セキュリティ</mark><mark>ポリシー</mark>に基づいた対応手順を定めます。インシデント発生時は...",
+      "category": {
+        "id": "cat_02DEF",
+        "name": "エンジニアリング"
+      },
+      "tags": [
+        { "id": "tag_security", "name": "セキュリティ" },
+        { "id": "tag_policy", "name": "ポリシー" }
+      ],
+      "author": {
+        "id": "usr_01XYZ",
+        "name": "山田 太郎",
+        "avatar_url": "https://api.knowledgebase.example.com/avatars/usr_01XYZ.png"
+      },
+      "score": 0.97,
+      "created_at": "2024-03-20T11:00:00Z"
+    }
+  ],
+  "meta": {
+    "total_count": 8,
+    "next_cursor": "eyJpZCI6ImFydF8wM0dISSJ9",
+    "query_time_ms": 23
+  }
+}
+```
+</CodeGroup>
+
+---
+
+## ハイライトの表示について
+
+検索結果の `title` および `excerpt` フィールドには、検索キーワードに一致した箇所を示す `<mark>` タグが含まれます。これらのフィールドをそのまま HTML として描画すると、ブラウザ標準のハイライト表示が適用されます。
+
+<Info>
+  `<mark>` タグを使用する場合は、XSS（クロスサイトスクリプティング）対策として、チームのアプリケーション側で HTML サニタイズを行うことを強くおすすめします。`<mark>` タグ以外の HTML タグはすべてエスケープしてから表示してください。
+</Info>

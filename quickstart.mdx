@@ -1,47 +1,111 @@
 ---
-title: "Quickstart"
-description: "Begin with a guide on the fastest path to a successful outcome"
+title: "ナレッジベース入門：最初の記事を 5 分で作成・公開する"
+sidebarTitle: "クイックスタート"
+description: "アカウント作成からワークスペースの設定、最初の記事の作成・公開まで、ナレッジベースの基本操作を 5 分でマスターするステップバイステップガイドです。"
 ---
 
-Describe how someone begins using your product. What is the first thing they need to do? Are there any prerequisites?
+このガイドでは、ナレッジベースに初めてサインアップしてから、最初の記事を作成・公開するまでの手順を説明します。難しい事前準備は一切不要です。以下の 5 つのステップに沿って操作するだけで、あなたのチームのナレッジベースがすぐに立ち上がります。セットアップにかかる時間は約 5 分です。
 
-A quickstart should take someone from zero to using your product. They'll get a quick win and a sense of what they can accomplish.
-
-## Prerequisites
-
-Before you begin, you must have:
-
-- Requirement one (for example, Node.js 18+, a free account, an API key)
-- Requirement two (for example, a compatible device, a compatible browser, a compatible operating system)
-
-## Get started
+<Note>
+  ナレッジベースは **14 日間の無料トライアル**をご利用いただけます。クレジットカードの登録は不要です。トライアル期間中はすべての機能を制限なくお試しいただけます。
+</Note>
 
 <Steps>
-  <Step title="Install">
-    Describe how to install your product or sign up.
+  <Step title="アカウントを作成する">
+    [サインアップページ](https://knowledgebase.example.com/signup) にアクセスし、メールアドレスとパスワードを入力してアカウントを作成します。
 
-    ```bash
-    npm install your-package
-    ```
+    登録後、確認メールが届きます。メール内の「メールアドレスを確認する」リンクをクリックして認証を完了してください。
+
+    <Tip>
+      Google または GitHub アカウントを使ったソーシャルログインを利用すると、メールアドレスの確認ステップをスキップしてさらに素早くサインアップできます。
+    </Tip>
   </Step>
-  <Step title="Configure">
-    Describe any setup or configuration needed before first use.
 
-    ```bash
-    your-cli init
-    ```
+  <Step title="ワークスペースを設定する">
+    ログイン後、ワークスペースの初期設定画面が表示されます。以下の手順で設定を完了してください。
+
+    1. **ワークスペース名**（例：「エンジニアチームのナレッジ」「〇〇株式会社 社内ドキュメント」）を入力します
+    2. **チームメンバーのメールアドレス**を入力して招待します（後から追加することも可能です）
+    3. **「セットアップを完了」** ボタンをクリックします
+
+    ワークスペースの名前やメンバー構成は、後から設定画面でいつでも変更できます。
   </Step>
-  <Step title="Run it">
-    Show the first thing a user does to see it working.
 
-    ```bash
-    your-cli start
+  <Step title="最初の記事を作成する">
+    ダッシュボード右上の **「新しい記事」** ボタン（またはキーボードショートカット `C`）をクリックして、記事の編集画面を開きます。
+
+    タイトルを入力したら、本文をマークダウン形式で記述しましょう。以下はカスタマーサポートチーム向けの記事例です。
+
+    ```markdown
+    # 社内問い合わせ対応フロー
+
+    このドキュメントは **カスタマーサポートチーム** 向けの問い合わせ対応手順書です。
+
+    ## 対応ステップ
+
+    お客様からの問い合わせを受けたら、以下の手順で対応してください：
+
+    1. 問い合わせ内容を確認し、カテゴリを分類する
+    2. 既存の FAQ を検索して該当記事がないか確認する
+    3. 回答を作成してお客様に送信する
+    4. 必要に応じて FAQ を更新または新規作成する
+
+    ## よくある問い合わせカテゴリ
+
+    | カテゴリ       | 優先度 | 担当チーム     |
+    |--------------|------|------------|
+    | 請求・支払い   | 高   | 経理チーム    |
+    | 技術的な不具合 | 高   | サポートチーム |
+    | 使い方・操作   | 中   | サポートチーム |
+    | 機能要望      | 低   | 製品チーム    |
     ```
+
+    <Tip>
+      よく使うマークダウンのキーボードショートカット：
+
+      - `Ctrl+B` / `⌘B` — **太字**
+      - `Ctrl+I` / `⌘I` — *斜体*
+      - `Ctrl+K` / `⌘K` — リンク挿入
+      - `Ctrl+S` / `⌘S` — 下書き保存
+      - `Ctrl+Z` / `⌘Z` — 変更を元に戻す
+    </Tip>
+  </Step>
+
+  <Step title="カテゴリとタグを設定する">
+    記事の内容を入力したら、画面右側のパネルから **カテゴリ** と **タグ** を設定して記事を整理します。
+
+    - **カテゴリ**：記事の主要な分類先です（例：「技術仕様」「運用手順」「FAQ」）。フォルダのように階層構造を持ち、記事の「置き場所」を決めます。
+    - **タグ**：カテゴリをまたいで横断的に記事をラベリングするキーワードです（例：`#frontend`、`#緊急`、`#新入社員向け`）。
+
+    まだカテゴリが存在しない場合は、右パネルの「**+ 新しいカテゴリを作成**」からその場で追加できます。カテゴリとタグは後から変更することも可能です。
+  </Step>
+
+  <Step title="公開してチームと共有する">
+    記事の準備が整ったら、画面右上の **「公開」** ボタンをクリックします。記事のステータスが「下書き」から「公開」に変わり、権限を持つメンバーが閲覧できるようになります。
+
+    公開後、以下の方法でチームと共有できます：
+
+    - **ワークスペースのメンバー** — 閲覧権限を持つメンバーはサイドバーやダッシュボードから自動的に記事にアクセスできます
+    - **共有リンク** — 「共有」ボタンから外部向けリンクを生成し、ワークスペース外のメンバーにも共有できます
+    - **@メンション** — コメント欄でメンバーを `@名前` でメンションすると、そのメンバーに通知が届きます
   </Step>
 </Steps>
 
-<Tip>
-  Give people a way to get help. This could be a link to a support page, a chat with a customer support agent, or a forum for your product.
+## 次のステップ
 
-  Example: Need help? Reach out to us at [support@yourcompany.com](mailto:support@yourcompany.com).
-</Tip>
+最初の記事の公開おめでとうございます！続いて、ナレッジベースをより深く活用するための機能を探索してみましょう。
+
+<CardGroup cols={2}>
+  <Card title="コンテンツを整理する" icon="folder-tree" href="/guides/organizing-content">
+    カテゴリ階層を設計して、ナレッジベース全体を体系的に整理する方法を学びます。
+  </Card>
+  <Card title="チームを招待する" icon="user-plus" href="/guides/team-collaboration">
+    メンバーを招待して権限を設定し、チームでの共同編集を始めましょう。
+  </Card>
+  <Card title="検索を活用する" icon="magnifying-glass" href="/guides/search">
+    全文検索と検索演算子を使いこなして、必要な情報を瞬時に見つける方法を確認します。
+  </Card>
+  <Card title="API と連携する" icon="code" href="/api/overview">
+    REST API を使って外部ツールやスクリプトとナレッジベースを連携させます。
+  </Card>
+</CardGroup>

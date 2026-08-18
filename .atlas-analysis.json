@@ -1,0 +1,105 @@
+{
+  "projectType": "saas",
+  "projectName": "ナレッジベース",
+  "projectDescription": "チームや個人が記事作成・全文検索・権限管理・REST API 連携を通じて知識を一元化・共有できる情報管理プラットフォーム。",
+  "theme": "almond",
+  "primaryColor": "#1be49c",
+  "lightColor": "#0c8c5c",
+  "darkColor": "#0c0c0c",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "ガイド",
+        "groups": [
+          {
+            "group": "はじめに",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "concepts"
+            ]
+          },
+          {
+            "group": "コンテンツ管理",
+            "pages": [
+              "guides/creating-articles",
+              "guides/organizing-content",
+              "guides/search",
+              "guides/tags-categories"
+            ]
+          },
+          {
+            "group": "チーム・共有",
+            "pages": [
+              "guides/team-collaboration",
+              "guides/permissions",
+              "guides/sharing"
+            ]
+          },
+          {
+            "group": "カスタマイズ",
+            "pages": [
+              "guides/settings",
+              "guides/integrations",
+              "guides/appearance"
+            ]
+          },
+          {
+            "group": "サポート",
+            "pages": [
+              "faq",
+              "troubleshooting"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API リファレンス",
+        "groups": [
+          {
+            "group": "概要",
+            "pages": [
+              "api/overview",
+              "api/authentication"
+            ]
+          },
+          {
+            "group": "エンドポイント",
+            "pages": [
+              "api/articles",
+              "api/categories",
+              "api/search",
+              "api/users"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "マークダウンエディタによる記事・ドキュメントの作成と編集",
+    "階層的なカテゴリとタグによるコンテンツ整理",
+    "タイトル・本文全体を対象とした高速全文検索",
+    "4段階ロール（オーナー・管理者・編集者・閲覧者）による権限管理",
+    "Slack・GitHub・Zapier などの外部サービスとの連携",
+    "REST API によるプログラム連携と自動化",
+    "ゲストユーザー招待と共有リンク機能",
+    "Webhook によるリアルタイムイベント通知",
+    "カスタムドメインや外観カスタマイズ（有料プラン）",
+    "14 日間無料トライアル、無料・スタンダード・ビジネスの 3 プラン"
+  ],
+  "publicApiSurface": [
+    "GET /v1/articles — 記事一覧の取得",
+    "POST /v1/articles — 記事の新規作成",
+    "GET /v1/articles/{id} — 記事の詳細取得",
+    "PUT /v1/articles/{id} — 記事の更新",
+    "DELETE /v1/articles/{id} — 記事の削除",
+    "GET /v1/categories — カテゴリ一覧の取得",
+    "POST /v1/categories — カテゴリの作成",
+    "GET /v1/search?q={query} — 全文検索",
+    "GET /v1/users — ユーザー一覧の取得",
+    "POST /v1/auth/token — API キーによる認証",
+    "X-RateLimit-Limit / X-RateLimit-Remaining / X-RateLimit-Reset ヘッダー",
+    "Authorization: Bearer {API_KEY} ヘッダー認証"
+  ]
+}

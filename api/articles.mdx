@@ -1,0 +1,325 @@
+---
+title: "ナレッジベース REST API リファレンス：記事の作成・取得・更新・削除（Articles CRUD）"
+sidebarTitle: "記事 API"
+description: "ナレッジベース REST API の記事（Articles）エンドポイントの完全リファレンスです。記事の一覧取得・新規作成・詳細取得・更新・削除の 5 つのエンドポイントについて、クエリパラメータ・リクエストボディ・レスポンスフィールドを詳しく解説します。認証には API キーが必要です。"
+---
+
+記事（Articles）はナレッジベースの中心的なコンテンツ単位です。各記事はタイトル・本文・カテゴリ・タグを持ち、`draft`（下書き）または `published`（公開）のいずれかのステータスで管理されます。このページでは、記事の一覧取得・新規作成・詳細取得・更新・削除を行うすべてのエンドポイントについて、パラメータ・リクエスト例・レスポンス例を交えて詳しく説明します。
+
+<Note>
+  記事の本文（`content` フィールド）は **Markdown** 形式で記述します。見出し・リスト・コードブロック・テーブルなど、標準的な CommonMark 記法をすべてサポートしています。HTML タグを直接埋め込むことはできません。
+</Note>
+
+すべてのリクエストには `Authorization` ヘッダーに API キーを含めてください。ベース URL は `https://api.knowledgebase.example.com/v1` です。
+
+---
+
+## 記事一覧の取得
+
+`GET /v1/articles` エンドポイントを使用すると、キーワード検索やカテゴリ・タグによるフィルタリングを組み合わせて、記事の一覧を取得できます。結果はカーソルベースのページネーションで返されます。
+
+### クエリパラメータ
+
+<ParamField query="q" type="string">
+  全文検索クエリ。タイトルおよび本文を対象に検索します。
+</ParamField>
+
+<ParamField query="category_id" type="string">
+  指定したカテゴリに属する記事のみを返します。
+</ParamField>
+
+<ParamField query="tag_ids[]" type="array of strings">
+  指定した 1 つ以上のタグ ID を持つ記事のみを返します。複数指定した場合は AND 条件で絞り込まれます。
+</ParamField>
+
+<ParamField query="status" type="string">
+  記事のステータスでフィルタします。`draft` または `published` を指定します。省略した場合はすべてのステータスの記事を返します。
+</ParamField>
+
+<ParamField query="page[cursor]" type="string">
+  ページネーションカーソル。前のレスポンスの `meta.next_cursor` の値を渡します。
+</ParamField>
+
+<ParamField query="page[size]" type="integer" default="20">
+  1 ページあたりの件数。最大値は `100` です。
+</ParamField>
+
+### レスポンスフィールド
+
+<ResponseField name="data" type="array of Article">
+  記事オブジェクトの配列です。各オブジェクトのフィールドは以下の通りです。
+
+  <Expandable title="Article オブジェクト">
+    <ResponseField name="id" type="string">
+      記事の一意な識別子。
+    </ResponseField>
+    <ResponseField name="title" type="string">
+      記事のタイトル。
+    </ResponseField>
+    <ResponseField name="category_id" type="string">
+      記事が属するカテゴリの ID。
+    </ResponseField>
+    <ResponseField name="tag_ids" type="array of strings">
+      記事に付与されたタグ ID の配列。
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      記事のステータス。`draft` または `published` のいずれかです。
+    </ResponseField>
+    <ResponseField name="author_id" type="string">
+      記事を作成したユーザーの ID。
+    </ResponseField>
+    <ResponseField name="created_at" type="string (ISO 8601)">
+      記事が作成された日時。
+    </ResponseField>
+    <ResponseField name="updated_at" type="string (ISO 8601)">
+      記事が最後に更新された日時。
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="meta" type="object">
+  ページネーション情報。
+
+  <Expandable title="meta オブジェクト">
+    <ResponseField name="meta.next_cursor" type="string | null">
+      次ページのカーソル。最終ページの場合は `null` になります。
+    </ResponseField>
+    <ResponseField name="meta.total_count" type="integer">
+      フィルタ条件に一致する記事の総件数。
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<Tip>
+  一覧取得では本文（`content`）フィールドは返されません。本文が必要な場合は `GET /v1/articles/{id}` を使用してください。
+</Tip>
+
+### リクエスト・レスポンス例
+
+<CodeGroup>
+```bash curl
+curl -G https://api.knowledgebase.example.com/v1/articles \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  --data-urlencode "q=オンボーディング" \
+  --data-urlencode "category_id=cat_01HZ" \
+  --data-urlencode "page[size]=10"
+```
+
+```json レスポンス例
+{
+  "data": [
+    {
+      "id": "art_01ABC",
+      "title": "新入社員オンボーディングガイド",
+      "category_id": "cat_01HZ",
+      "tag_ids": ["tag_hr", "tag_guide"],
+      "status": "published",
+      "author_id": "usr_01XYZ",
+      "created_at": "2024-03-01T09:00:00Z",
+      "updated_at": "2024-06-15T14:30:00Z"
+    }
+  ],
+  "meta": {
+    "next_cursor": "eyJpZCI6ImFydF8wMUFCQyJ9",
+    "total_count": 42
+  }
+}
+```
+</CodeGroup>
+
+---
+
+## 記事の作成
+
+`POST /v1/articles` エンドポイントを使用すると、新しい記事を作成できます。`status` を省略すると `draft`（下書き）として保存されます。
+
+### リクエストボディ
+
+<ParamField body="title" type="string" required>
+  記事のタイトル。最大 255 文字です。
+</ParamField>
+
+<ParamField body="content" type="string" required>
+  記事の本文。Markdown 形式で記述します。
+</ParamField>
+
+<ParamField body="category_id" type="string">
+  記事を分類するカテゴリの ID。省略した場合、記事はカテゴリなしとして保存されます。
+</ParamField>
+
+<ParamField body="tag_ids" type="array of strings">
+  付与するタグ ID の配列。
+</ParamField>
+
+<ParamField body="status" type="string" default="draft">
+  記事の公開ステータス。`draft` または `published` を指定します。
+</ParamField>
+
+### レスポンス
+
+作成に成功すると HTTP `201 Created` を返します。レスポンスボディには、本文（`content`）を含む作成された Article オブジェクトの全フィールドが含まれます。
+
+### リクエスト・レスポンス例
+
+<CodeGroup>
+```bash curl
+curl -X POST https://api.knowledgebase.example.com/v1/articles \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "API 連携ガイド",
+    "content": "## はじめに\n\nこの記事では API 連携の手順を説明します。",
+    "category_id": "cat_02DEF",
+    "tag_ids": ["tag_api", "tag_guide"],
+    "status": "draft"
+  }'
+```
+
+```json レスポンス例
+{
+  "id": "art_02DEF",
+  "title": "API 連携ガイド",
+  "content": "## はじめに\n\nこの記事では API 連携の手順を説明します。",
+  "category_id": "cat_02DEF",
+  "tag_ids": ["tag_api", "tag_guide"],
+  "status": "draft",
+  "author_id": "usr_01XYZ",
+  "created_at": "2024-07-10T08:00:00Z",
+  "updated_at": "2024-07-10T08:00:00Z"
+}
+```
+</CodeGroup>
+
+---
+
+## 記事の詳細取得
+
+`GET /v1/articles/{id}` エンドポイントを使用すると、指定した ID の記事を、本文（`content`）を含む全フィールドで取得できます。
+
+### パスパラメータ
+
+<ParamField path="id" type="string" required>
+  取得する記事の ID。
+</ParamField>
+
+### レスポンス
+
+Article オブジェクト（全フィールド）を返します。記事が存在しない場合は `404 Not Found` を返します。
+
+### リクエスト・レスポンス例
+
+<CodeGroup>
+```bash curl
+curl https://api.knowledgebase.example.com/v1/articles/art_01ABC \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```json レスポンス例
+{
+  "id": "art_01ABC",
+  "title": "新入社員オンボーディングガイド",
+  "content": "## ようこそ\n\nこのガイドでは入社後の手順を説明します...",
+  "category_id": "cat_01HZ",
+  "tag_ids": ["tag_hr", "tag_guide"],
+  "status": "published",
+  "author_id": "usr_01XYZ",
+  "created_at": "2024-03-01T09:00:00Z",
+  "updated_at": "2024-06-15T14:30:00Z"
+}
+```
+</CodeGroup>
+
+---
+
+## 記事の更新
+
+`PUT /v1/articles/{id}` エンドポイントを使用すると、指定した記事を更新できます。リクエストボディに含めたフィールドのみが更新される部分更新方式です。
+
+### パスパラメータ
+
+<ParamField path="id" type="string" required>
+  更新する記事の ID。
+</ParamField>
+
+### リクエストボディ
+
+すべてのフィールドは省略可能です。
+
+<ParamField body="title" type="string">
+  記事の新しいタイトル。最大 255 文字です。
+</ParamField>
+
+<ParamField body="content" type="string">
+  記事の新しい本文。Markdown 形式で記述します。
+</ParamField>
+
+<ParamField body="category_id" type="string">
+  変更後のカテゴリ ID。`null` を指定するとカテゴリの割り当てを解除します。
+</ParamField>
+
+<ParamField body="tag_ids" type="array of strings">
+  変更後のタグ ID の配列。既存のタグはすべて置き換えられます。
+</ParamField>
+
+<ParamField body="status" type="string">
+  変更後のステータス。`draft` または `published` を指定します。
+</ParamField>
+
+### レスポンス
+
+更新後の Article オブジェクト（全フィールド）を返します。記事が存在しない場合は `404 Not Found` を返します。
+
+### リクエスト・レスポンス例
+
+<CodeGroup>
+```bash curl
+curl -X PUT https://api.knowledgebase.example.com/v1/articles/art_01ABC \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "status": "published",
+    "tag_ids": ["tag_hr", "tag_guide", "tag_2024"]
+  }'
+```
+
+```json レスポンス例
+{
+  "id": "art_01ABC",
+  "title": "新入社員オンボーディングガイド",
+  "content": "## ようこそ\n\nこのガイドでは入社後の手順を説明します...",
+  "category_id": "cat_01HZ",
+  "tag_ids": ["tag_hr", "tag_guide", "tag_2024"],
+  "status": "published",
+  "author_id": "usr_01XYZ",
+  "created_at": "2024-03-01T09:00:00Z",
+  "updated_at": "2024-07-10T10:15:00Z"
+}
+```
+</CodeGroup>
+
+---
+
+## 記事の削除
+
+`DELETE /v1/articles/{id}` エンドポイントを使用すると、指定した記事を完全に削除できます。
+
+<Warning>
+  削除した記事は復元できません。この操作を実行する前に、本当に削除してよいかどうかを必ずご確認ください。
+</Warning>
+
+### パスパラメータ
+
+<ParamField path="id" type="string" required>
+  削除する記事の ID。
+</ParamField>
+
+### レスポンス
+
+削除に成功すると HTTP `204 No Content` を返します。レスポンスボディはありません。記事が存在しない場合は `404 Not Found` を返します。
+
+### リクエスト例
+
+```bash curl
+curl -X DELETE https://api.knowledgebase.example.com/v1/articles/art_01ABC \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
